@@ -6,6 +6,7 @@ import { apparel, shop } from '../src/shop.mjs';
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const files = [
   ['', 'home', 'Custom Printing in Rochester, NY', 'Family-run Rochester print shop for custom apparel, embroidery, banners, signs, and stickers.'],
+  ['products/', 'products', 'Products', 'Browse apparel for custom printing and request a quote from Custo Print in Rochester, NY.'],
   ['services/', 'services', 'Printing Services', 'Explore custom apparel, embroidery, banners, stickers, and more from Custo Print in Rochester, NY.'],
   ['pricing/', 'pricing', 'Custom Print Pricing', 'See prices for custom shirts, hoodies, embroidery, banners, stickers, flyers, and business cards.'],
   ['faq/', 'faq', 'Frequently Asked Questions', 'Find answers about custom print pricing, turnaround, file formats, group orders, and pickup.'],
@@ -31,14 +32,11 @@ const maps = new URL('https://www.google.com/maps/dir/');
 maps.searchParams.set('api', '1');
 maps.searchParams.set('destination', shop.name + ', ' + shop.street + ', ' + locality);
 
-function quoteEndpoint(value) {
+function publicEndpoint(value, variable) {
   if (!value) return '';
   const url = new URL(value, shop.origin);
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
-    throw new Error('QUOTE_FORM_ENDPOINT must resolve to an HTTPS URL without credentials or a fragment.');
-  }
-  if (url.origin === shop.origin && ['/', '/contact-us', '/contact-us/'].includes(url.pathname)) {
-    throw new Error('QUOTE_FORM_ENDPOINT must be a submission endpoint.');
+    throw new Error(variable + ' must resolve to an HTTPS URL without credentials or a fragment.');
   }
   return value.startsWith('/') && !value.startsWith('//') ? url.pathname + url.search : url.href;
 }
@@ -53,6 +51,7 @@ function quoteForm(endpoint) {
   const email = 'mailto:' + shop.email + '?subject=' + encodeURIComponent('Print quote request');
   const fallback = '<p>You can also <a href="' + esc(email) + '">email your request</a> with your artwork attached.</p>';
   return `<form class="quote-form" id="quote-request"${attributes}>
+    <input type="hidden" name="catalog_product_id"><input type="hidden" name="catalog_variant_id">
     <div class="form-row"><label>Name<input name="name" autocomplete="name" maxlength="100" required></label>
     <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div>
     <label>What do you need?<select name="product" required><option value="">Choose a service</option>${options}</select></label>
@@ -77,7 +76,14 @@ function render(template, fields) {
 }
 
 const layout = await readFile(resolve(repo, 'src/layout.html'), 'utf8');
-const endpoint = quoteEndpoint(process.env.QUOTE_FORM_ENDPOINT);
+const endpoint = publicEndpoint(process.env.QUOTE_FORM_ENDPOINT, 'QUOTE_FORM_ENDPOINT');
+if (endpoint) {
+  const quoteUrl = new URL(endpoint, shop.origin);
+  if (quoteUrl.origin === shop.origin && ['/', '/contact-us', '/contact-us/'].includes(quoteUrl.pathname)) {
+    throw new Error('QUOTE_FORM_ENDPOINT must be a submission endpoint.');
+  }
+}
+const catalogEndpoint = publicEndpoint(process.env.PRODUCT_CATALOG_ENDPOINT, 'PRODUCT_CATALOG_ENDPOINT');
 const indexable = files.filter(([route]) => route !== '404.html');
 const shareImage = shop.origin + '/assets/storefront.webp';
 
@@ -145,7 +151,7 @@ const generated = new Map();
 for (const [route, page, label, description] of files) {
   const root = route === '404.html' ? '/' : route ? '../' : './';
   const title = page === 'home' ? shop.name + ' | ' + label : label + ' | ' + shop.name;
-  const navigation = [['services/', 'Services'], ['pricing/', 'Pricing'], ['faq/', 'FAQ'], ['#visit', 'Visit us']]
+  const navigation = [['products/', 'Products'], ['services/', 'Services'], ['pricing/', 'Pricing'], ['faq/', 'FAQ'], ['#visit', 'Visit us']]
     .map(([href, text]) => `<a href="${root}${href}"${route === href ? ' aria-current="page"' : ''}>${text}</a>`).join('');
   const fields = {
     root, title: esc(title), description: esc(description), navigation,
@@ -161,6 +167,13 @@ for (const [route, page, label, description] of files) {
     featuredPrice: currency.format(featured.oneSide),
     featuredRange: range(featured),
     apparelTables,
+    pageScript: page === 'products' ? `  <script src="${root}products.js" defer></script>` : '',
+    catalogEndpoint: esc(catalogEndpoint),
+    productCards: apparel.map(product => `<article class="service-card product-card">
+      <img src="${root}assets/${esc(product.image)}" width="640" height="640" alt="" loading="lazy">
+      <div><h3>${esc(product.name)}</h3><p>${esc(product.summary)}</p>
+      <a class="button button-outline" data-product-quote="${esc(product.name)}" href="${root}contact-us/#form">Request a quote<span class="visually-hidden"> for ${esc(product.name)}</span></a></div>
+    </article>`).join('\n'),
     pricingAnswer: esc(`The published rate for ${range(featured)} one-sided T-shirts is ${currency.format(featured.oneSide)} per shirt. Browse pricing for other rates or request a quote for a different quantity or setup.`),
     hoursAnswer: esc(`We welcome walk-ins ${hoursSpoken}, at ${shop.street}, ${locality}. The shop is closed on weekends.`),
     metadata: metadata(route, title, description),
@@ -188,7 +201,7 @@ for (const [path, content] of generated) {
   }
 }
 if (!check && target !== repo) {
-  for (const path of ['assets', 'styles.css', 'app.js']) {
+  for (const path of ['assets', 'styles.css', 'app.js', 'products.js']) {
     await cp(resolve(repo, path), resolve(target, path), { recursive: true });
   }
 }

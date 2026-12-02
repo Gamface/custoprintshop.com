@@ -1,0 +1,14 @@
+    <section class="page-intro"><div class="wrap">
+      <p class="eyebrow">Custo Print products</p>
+      <h1>Find your fit.</h1>
+      <p class="lead">Choose apparel for your team, business, or event. The shop confirms pricing and pickup when you request a quote.</p>
+    </div></section>
+    <section class="wrap section" id="product-catalog" data-endpoint="{{catalogEndpoint}}" data-quote-url="{{quoteUrl}}">
+      <div class="section-head"><div><h2>Custom apparel</h2></div><a class="button button-outline" href="{{root}}pricing/#apparel">See apparel pricing</a></div>
+      <p id="catalog-status" role="status" hidden></p>
+      <div class="service-grid" id="catalog-live" hidden></div>
+      <div id="catalog-fallback">
+        <p class="catalog-note">Images show example styles. Ask the shop about specific brands, colors, and sizes.</p>
+        <div class="service-grid">{{productCards}}</div>
+      </div>
+    </section>

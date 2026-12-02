@@ -32,3 +32,33 @@ The endpoint receives `name`, `email`, `product`, `quantity`, optional `deadline
 - Deploy `dist/` to the root of the storefront domain. Configure the host to serve `404.html` with HTTP 404 for unknown routes.
 - The storefront keeps the public paths listed in the previous WordPress sitemap, including `/contact-us/`, `/about-us/`, `/custom-prints/`, and `/sitemap/`. Configure the hosting layer to normalize slashless paths with a permanent redirect if needed. Map any additional URLs found in analytics or Search Console before cutover.
 - Submit `https://custoprintshop.com/sitemap.xml` after deployment and verify that canonical URLs match the production host.
+
+## Product catalog
+
+The Products page works with the built-in apparel categories until the shop exposes a public catalog. To connect the backend, build with a read-only HTTPS endpoint or a same-origin path:
+
+```sh
+PRODUCT_CATALOG_ENDPOINT=/api/catalog node scripts/build.mjs --out dist
+```
+
+The endpoint should return JSON in this shape:
+
+```json
+{
+  "products": [
+    {
+      "id": "tee-2000",
+      "name": "Heavy Cotton Tee",
+      "description": "Crew-neck cotton T-shirt.",
+      "imageUrl": "https://catalog.example.com/approved/tee-2000.webp",
+      "variants": [
+        { "id": "tee-2000-black-m", "color": "Black", "size": "M", "availability": "available" }
+      ]
+    }
+  ]
+}
+```
+
+Use stable public IDs from the backend. Variant availability supports `available`, `out_of_stock`, and `check_with_shop`. The browser sends a credential-free GET. If the endpoint is on a different origin, configure CORS for the storefront origin. Keep supplier credentials and internal pricing on the backend, and use images approved for public display.
+
+The selected product and variant carry over to the quote form as `catalog_product_id` and `catalog_variant_id`. The quote endpoint should verify them against its catalog. The default email flow includes those references in the draft.

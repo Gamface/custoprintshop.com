@@ -28,6 +28,18 @@ const assistant = document.querySelector('#assistant');
 const launcher = document.querySelector('[data-ask]');
 const draftKey = 'custoprint.quote-brief';
 
+function isCatalogId(value) {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9._:-]{0,79}$/i.test(value);
+}
+
+function saveQuoteDraft(draft) {
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+  } catch {
+    // Quote links still work when browser storage is unavailable.
+  }
+}
+
 const shopDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
 });
@@ -55,6 +67,8 @@ function readProject(form) {
     quantity: values.get('quantity'),
     deadline: values.get('deadline'),
     details: values.get('details').trim(),
+    catalogProductId: values.get('catalog_product_id'),
+    catalogVariantId: values.get('catalog_variant_id'),
   };
 }
 
@@ -148,13 +162,7 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
     output.focus();
   });
 
-  assistant.querySelector('#use-brief').addEventListener('click', () => {
-    try {
-      sessionStorage.setItem(draftKey, JSON.stringify(readProject(briefForm)));
-    } catch {
-      // The quote link still works when browser storage is unavailable.
-    }
-  });
+  assistant.querySelector('#use-brief').addEventListener('click', () => saveQuoteDraft(readProject(briefForm)));
 
   assistant.querySelector('#copy-brief').addEventListener('click', async () => {
     try {
@@ -176,11 +184,22 @@ if (quoteForm) {
       for (const name of ['product', 'quantity', 'deadline', 'details']) {
         if (typeof draft[name] === 'string') quoteForm.elements.namedItem(name).value = draft[name];
       }
+      if (isCatalogId(draft.catalogProductId)) {
+        quoteForm.elements.namedItem('catalog_product_id').value = draft.catalogProductId;
+        if (isCatalogId(draft.catalogVariantId)) {
+          quoteForm.elements.namedItem('catalog_variant_id').value = draft.catalogVariantId;
+        }
+      }
       sessionStorage.removeItem(draftKey);
     }
   } catch {
     // A blocked browser storage setting still allows a manually entered quote.
   }
+
+  quoteForm.elements.namedItem('product').addEventListener('change', () => {
+    quoteForm.elements.namedItem('catalog_product_id').value = '';
+    quoteForm.elements.namedItem('catalog_variant_id').value = '';
+  });
 
   if (quoteForm.dataset.email) {
     const emailDraft = document.querySelector('#email-draft');
@@ -191,9 +210,13 @@ if (quoteForm) {
       if (event.defaultPrevented) return;
       event.preventDefault();
       const values = new FormData(quoteForm);
+      const project = readProject(quoteForm);
+      const productInfo = projectLines(project);
+      if (isCatalogId(project.catalogProductId)) productInfo.push('Catalog product: ' + project.catalogProductId);
+      if (isCatalogId(project.catalogVariantId)) productInfo.push('Catalog variant: ' + project.catalogVariantId);
       const message = [
         'Hi Custo Print,', '', 'I’d like a quote for this project:', '',
-        ...projectLines(readProject(quoteForm)), '',
+        ...productInfo, '',
         'Name: ' + values.get('name').trim(), 'Email: ' + values.get('email').trim(),
       ];
       emailLink.href = 'mailto:' + quoteForm.dataset.email + '?subject=' +

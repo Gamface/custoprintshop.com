@@ -91,6 +91,10 @@ section[id] { scroll-margin-top: 2rem; }
 .service-card h2 { font-size: clamp(1.43rem, 2.2vw, 2rem); }
 .service-card p { margin: .65rem 0 1rem; color: var(--muted); }
 .service-card a { font-weight: 700; margin-top: auto; }
+.product-card img { aspect-ratio: 1; object-fit: contain; background: var(--wash); }
+.product-option { display: grid; width: 100%; gap: .3rem; margin-bottom: 1rem; font-weight: 700; }
+.product-option select { width: 100%; min-height: 2.75rem; padding: .45rem .55rem; border: 1px solid #9eafbd; border-radius: 7px; background: var(--paper); color: var(--ink); font-weight: 400; }
+#catalog-status, .catalog-note { color: var(--muted); }
 .price-promo { background: var(--blue-dark); color: #fff; }
 .promo-inner { padding-block: clamp(2.5rem, 6vw, 5rem); display: grid; grid-template-columns: 1fr .7fr; align-items: center; gap: 2rem; }
 .promo-inner .eyebrow { color: #b4ebff; }

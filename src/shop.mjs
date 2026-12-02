@@ -34,6 +34,8 @@ export const shop = {
 export const apparel = [
   {
     name: 'T-shirts',
+    image: 'product-tee.webp',
+    summary: 'Crew-neck tees for teams, events, staff uniforms, and small merch runs.',
     tiers: [
       { min: 1, max: 4, oneSide: 28, twoSides: 35 },
       { min: 5, max: 9, oneSide: 25, twoSides: 30 },
@@ -42,6 +44,8 @@ export const apparel = [
   },
   {
     name: 'Hoodies',
+    image: 'product-hoodie.webp',
+    summary: 'Pullover hoodies for team gear, staff apparel, and colder-weather events.',
     tiers: [
       { min: 1, max: 4, oneSide: 35, twoSides: 45 },
       { min: 5, max: 9, oneSide: 30, twoSides: 40 },
@@ -50,6 +54,8 @@ export const apparel = [
   },
   {
     name: 'Long sleeves',
+    image: 'product-long-sleeve.webp',
+    summary: 'Long-sleeve tees for layering, workwear, and outdoor events.',
     tiers: [
       { min: 1, max: 4, oneSide: 32, twoSides: 40 },
       { min: 5, max: 9, oneSide: 28, twoSides: 35 },

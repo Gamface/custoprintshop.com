@@ -1,23 +1,20 @@
-# CustoPrint website
+# Custo Print website
 
-Single-page site for CustoPrint (Rochester, NY): `index.html`.
+A static storefront for Custo Print in Rochester, NY. The site includes the homepage, services, pricing, FAQ, and a browser-based assistant for common questions and quote briefs.
 
-## Design Lab product photos
+## Run locally
 
-`src/assets/{tee,hoodie,crewneck,tote}-{front,back}.png` are white garments on a transparent
-background, 1000 × 1120 px (the Design Lab stage is 500 × 560 units, so print areas are given as
-percentages in `PRINT_AREAS` inside `index.html`, next to `PRODUCTS`).
+Serve the repository root with any static HTTP server. For example:
 
-The page recolors them in CSS: the photo, then a color layer clipped to the garment with
-`mask-image` (the same PNG) and `mix-blend-mode: multiply`, so folds and shadows stay visible.
-
-They are rendered from `tools/render-products.js` (Playwright) and shrunk with
-`tools/compress-assets.py`:
-
-```
-node tools/render-products.js
-python3 tools/compress-assets.py   # pip install pillow imagequant
+```sh
+python3 -m http.server 3000
 ```
 
-To switch to real photography, replace the PNGs with same-size white-garment shots on a
-transparent background and adjust `PRINT_AREAS` if the garment sits differently.
+The site uses relative asset and navigation links, so it can be hosted at a domain root or under a repository subpath.
+
+## Shop operations
+
+- Quote links open the shop's current Design Request Form at `https://custoprintshop.com/contact-us/#form`. Leave that route and its artwork uploader available when changing hosting.
+- A visitor can create and copy a project brief in the assistant before opening the live form. The brief stays in the browser until the visitor copies or submits it.
+- Update the pricing page and the assistant's pricing answer together when the shop changes rates. The published source is `https://custoprintshop.com/services/#pricing`.
+- This build uses local FAQ answers and has no hosted AI service or Design Lab code.

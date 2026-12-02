@@ -1,0 +1,195 @@
+import { mkdir, readFile, writeFile, cp } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { apparel, shop } from '../src/shop.mjs';
+
+const repo = fileURLToPath(new URL('../', import.meta.url));
+const files = [
+  ['', 'home', 'Custom Printing in Rochester, NY', 'Family-run Rochester print shop for custom apparel, embroidery, banners, signs, and stickers.'],
+  ['services/', 'services', 'Printing Services', 'Explore custom apparel, embroidery, banners, stickers, and more from Custo Print in Rochester, NY.'],
+  ['pricing/', 'pricing', 'Custom Print Pricing', 'See prices for custom shirts, hoodies, embroidery, banners, stickers, flyers, and business cards.'],
+  ['faq/', 'faq', 'Frequently Asked Questions', 'Find answers about custom print pricing, turnaround, file formats, group orders, and pickup.'],
+  ['contact-us/', 'contact', 'Get a Print Quote', 'Tell Custo Print about your custom printing project or visit our Rochester print shop.'],
+  ['about-us/', 'about', 'About Us', 'Meet Custo Print, a family-run custom print shop in Rochester, NY.'],
+  ['custom-prints/', 'custom-prints', 'Custom Prints', 'Explore custom prints for apparel, signs, labels, and UV vinyl in Rochester, NY.'],
+  ['sitemap/', 'sitemap', 'Sitemap', 'Find a page on the Custo Print website.'],
+  ['404.html', 'not-found', 'Page Not Found', 'Find printing services, pricing, and quotes from Custo Print.'],
+];
+
+const entities = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', "'": '&#39;' };
+const esc = value => String(value).replace(/[&"<>']/g, char => entities[char]);
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', maximumFractionDigits: 2, minimumFractionDigits: 0,
+});
+const featured = apparel.flatMap(product => product.tiers).find(tier => tier.featured);
+const range = ({ min, max }) => min + '–' + max;
+const locality = shop.city + ', ' + shop.region + ' ' + shop.zip;
+const hours = shop.hours.days + ', ' + shop.hours.time;
+const hoursSpoken = shop.hours.daysSpoken + ', ' + shop.hours.timeSpoken;
+const options = shop.services.map(service => '<option>' + esc(service) + '</option>').join('');
+const maps = new URL('https://www.google.com/maps/dir/');
+maps.searchParams.set('api', '1');
+maps.searchParams.set('destination', shop.name + ', ' + shop.street + ', ' + locality);
+
+function quoteEndpoint(value) {
+  if (!value) return '';
+  const url = new URL(value, shop.origin);
+  if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
+    throw new Error('QUOTE_FORM_ENDPOINT must resolve to an HTTPS URL without credentials or a fragment.');
+  }
+  if (url.origin === shop.origin && ['/', '/contact-us', '/contact-us/'].includes(url.pathname)) {
+    throw new Error('QUOTE_FORM_ENDPOINT must be a submission endpoint.');
+  }
+  return value.startsWith('/') && !value.startsWith('//') ? url.pathname + url.search : url.href;
+}
+
+function quoteForm(endpoint) {
+  const attributes = endpoint
+    ? ' action="' + esc(endpoint) + '" method="post" enctype="multipart/form-data"'
+    : ' data-email="' + esc(shop.email) + '" hidden';
+  const artwork = endpoint
+    ? '<label>Artwork <span>(optional)</span><input name="artwork" type="file" accept=".pdf,.jpeg,.jpg,.psd,.eps" multiple></label>'
+    : '<p>We’ll prepare an email draft. Attach any artwork in your email app before you send it.</p>';
+  const email = 'mailto:' + shop.email + '?subject=' + encodeURIComponent('Print quote request');
+  const fallback = '<p>You can also <a href="' + esc(email) + '">email your request</a> with your artwork attached.</p>';
+  return `<form class="quote-form" id="quote-request"${attributes}>
+    <div class="form-row"><label>Name<input name="name" autocomplete="name" maxlength="100" required></label>
+    <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div>
+    <label>What do you need?<select name="product" required><option value="">Choose a service</option>${options}</select></label>
+    <div class="form-row"><label>Quantity<input name="quantity" type="number" min="1" step="1" required></label>
+    <label>Needed by <span>(optional)</span><input name="deadline" type="date"></label></div>
+    <label>Project details <span>(optional)</span><textarea name="details" rows="5" maxlength="1500" placeholder="Sizes, colors, print sides, or any special requests"></textarea></label>
+    ${artwork}
+    <button class="button button-primary" type="submit">${endpoint ? 'Send quote request' : 'Prepare email'}</button>
+  </form>
+  ${endpoint ? '' : `<div id="email-draft" class="support-callout" hidden>
+    <div><h3>Your request is ready to email.</h3><p>Attach your artwork and send it to the shop.</p></div>
+    <a class="button button-primary" id="open-quote-email" href="${esc(email)}">Open email draft</a>
+  </div>`}
+  ${fallback}`;
+}
+
+function render(template, fields) {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (!Object.hasOwn(fields, key)) throw new Error('Unknown template field: ' + key);
+    return fields[key];
+  });
+}
+
+const layout = await readFile(resolve(repo, 'src/layout.html'), 'utf8');
+const endpoint = quoteEndpoint(process.env.QUOTE_FORM_ENDPOINT);
+const indexable = files.filter(([route]) => route !== '404.html');
+const shareImage = shop.origin + '/assets/storefront.webp';
+
+function metadata(path, title, description) {
+  if (path === '404.html') return '<meta name="robots" content="noindex">';
+  const url = shop.origin + '/' + path;
+  const entries = {
+    'og:type': 'website',
+    'og:site_name': shop.name,
+    'og:title': title,
+    'og:description': description,
+    'og:url': url,
+    'og:image': shareImage,
+    'og:image:alt': 'Custo Print storefront on West Ridge Road',
+  };
+  const tags = ['<link rel="canonical" href="' + esc(url) + '">'];
+  for (const [key, value] of Object.entries(entries)) {
+    tags.push('<meta property="' + key + '" content="' + esc(value) + '">');
+  }
+  tags.push('<meta name="twitter:card" content="summary_large_image">');
+  if (!path || path === 'contact-us/') {
+    const business = {
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      '@id': shop.origin + '/#business',
+      name: shop.name,
+      url: shop.origin + '/',
+      image: shareImage,
+      telephone: shop.phoneE164,
+      email: shop.email,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: shop.street,
+        addressLocality: shop.city,
+        addressRegion: shop.region,
+        postalCode: shop.zip,
+        addressCountry: 'US',
+      },
+      openingHoursSpecification: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: shop.hours.weekdays,
+        opens: shop.hours.opens,
+        closes: shop.hours.closes,
+      },
+      hasMap: maps.href,
+      sameAs: [shop.instagram],
+    };
+    tags.push('<script type="application/ld+json">' + JSON.stringify(business).replaceAll('<', '\\u003c') + '</script>');
+  }
+  return tags.join('\n  ');
+}
+
+const apparelTables = '<div class="rate-grid">' + apparel.map(product => {
+  const rows = product.tiers.map(tier => `<tr><th scope="row">${range(tier)}</th><td>${currency.format(tier.oneSide)}</td><td>${currency.format(tier.twoSides)}</td></tr>`).join('\n');
+  return `<div class="table-frame"><table><caption>${esc(product.name)}</caption><thead><tr><th scope="col">Quantity</th><th scope="col">One-sided</th><th scope="col">Two-sided</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}).join('\n') + '</div>';
+
+const args = process.argv.slice(2);
+const check = args.includes('--check');
+const outIndex = args.indexOf('--out');
+if (outIndex !== -1 && !args[outIndex + 1]) throw new Error('Pass a directory after --out.');
+const target = outIndex === -1 ? repo : resolve(repo, args[outIndex + 1]);
+const generated = new Map();
+
+for (const [route, page, label, description] of files) {
+  const root = route === '404.html' ? '/' : route ? '../' : './';
+  const title = page === 'home' ? shop.name + ' | ' + label : label + ' | ' + shop.name;
+  const navigation = [['services/', 'Services'], ['pricing/', 'Pricing'], ['faq/', 'FAQ'], ['#visit', 'Visit us']]
+    .map(([href, text]) => `<a href="${root}${href}"${route === href ? ' aria-current="page"' : ''}>${text}</a>`).join('');
+  const fields = {
+    root, title: esc(title), description: esc(description), navigation,
+    quoteUrl: root + 'contact-us/#form',
+    quoteForm: quoteForm(endpoint),
+    phone: esc(shop.phone), phoneUrl: esc('tel:' + shop.phoneE164),
+    email: esc(shop.email), emailUrl: esc('mailto:' + shop.email),
+    street: esc(shop.street), locality: esc(locality), hours: esc(hours), hoursSpoken: esc(hoursSpoken),
+    hoursShort: esc(shop.hours.daysShort + ', ' + shop.hours.time),
+    instagram: esc(shop.instagram),
+    directions: esc(maps.href),
+    serviceOptions: options,
+    featuredPrice: currency.format(featured.oneSide),
+    featuredRange: range(featured),
+    apparelTables,
+    pricingAnswer: esc(`The published rate for ${range(featured)} one-sided T-shirts is ${currency.format(featured.oneSide)} per shirt. Browse pricing for other rates or request a quote for a different quantity or setup.`),
+    hoursAnswer: esc(`We welcome walk-ins ${hoursSpoken}, at ${shop.street}, ${locality}. The shop is closed on weekends.`),
+    metadata: metadata(route, title, description),
+    siteLinks: indexable.map(([path, , text]) => `<li><a href="${root}${path}">${esc(path ? text : 'Home')}</a></li>`).join(''),
+  };
+  const body = await readFile(resolve(repo, 'src/pages', page + '.html'), 'utf8');
+  const main = '  <main id="main">\n' + render(body, fields) + '  </main>';
+  const output = '<!-- Generated by scripts/build.mjs. Edit src/ and rebuild. -->\n' + render(layout, { ...fields, main });
+  generated.set(route.endsWith('.html') ? route : route + 'index.html', output);
+}
+generated.set('robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + shop.origin + '/sitemap.xml\n');
+generated.set('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  indexable.map(([route]) => '  <url><loc>' + esc(shop.origin + '/' + route) + '</loc></url>').join('\n') + '\n</urlset>\n');
+generated.set('.nojekyll', '');
+
+for (const [path, content] of generated) {
+  const file = resolve(target, path);
+  if (check) {
+    if (await readFile(file, 'utf8').catch(() => null) !== content) {
+      throw new Error(path + ' is out of date. Run node scripts/build.mjs.');
+    }
+  } else {
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+}
+if (!check && target !== repo) {
+  for (const path of ['assets', 'styles.css', 'app.js']) {
+    await cp(resolve(repo, path), resolve(target, path), { recursive: true });
+  }
+}
+console.log(check ? 'Generated storefront is current.' : 'Built ' + files.length + ' pages in ' + target);

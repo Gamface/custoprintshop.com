@@ -26,22 +26,67 @@ if (nav && menu) {
 
 const assistant = document.querySelector('#assistant');
 const launcher = document.querySelector('[data-ask]');
+const draftKey = 'custoprint.quote-brief';
+
+const shopDate = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const readableDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+
+function todayForShop() {
+  const parts = Object.fromEntries(shopDate.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  return [parts.year, parts.month, parts.day].join('-');
+}
+
+for (const deadline of document.querySelectorAll('input[name="deadline"]')) {
+  const refreshMinimum = () => { deadline.min = todayForShop(); };
+  refreshMinimum();
+  deadline.addEventListener('focus', refreshMinimum);
+  deadline.form.addEventListener('submit', event => {
+    refreshMinimum();
+    if (!deadline.reportValidity()) event.preventDefault();
+  });
+}
+
+function readProject(form) {
+  const values = new FormData(form);
+  return {
+    product: values.get('product'),
+    quantity: values.get('quantity'),
+    deadline: values.get('deadline'),
+    details: values.get('details').trim(),
+  };
+}
+
+function projectLines({ product, quantity, deadline, details }) {
+  const lines = ['Service: ' + product, 'Quantity: ' + quantity];
+  if (deadline) {
+    const [year, month, day] = deadline.split('-').map(Number);
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    lines.push('Needed by: ' + (Number.isNaN(date.getTime()) ? deadline : readableDate.format(date)));
+  }
+  if (details) lines.push('Details: ' + details);
+  return lines;
+}
 
 if (assistant && launcher && typeof assistant.showModal === 'function') {
   const answers = {
-    pricing: 'The published rate for 10–25 one-sided T-shirts is $18 per shirt. See the pricing page for other quantities and products. The shop can confirm a quote for 26 or more shirts or a different print setup.',
+    pricing: assistant.dataset.pricingAnswer,
     rush: 'Same-day pickup is available for eligible small orders. Typical turnaround is 1–5 business days after artwork approval. Let the shop know your deadline so they can confirm.',
-    artwork: 'The shop accepts PDF, JPEG, Photoshop, and EPS files. Attach the best-quality original you have to the Design Request Form.',
-    hours: 'We welcome walk-ins Monday through Friday, 11 AM to 6 PM, at 1600 W Ridge Rd, Suite 5, Rochester, NY. The shop is closed on weekends.',
+    artwork: 'The shop accepts PDF, JPEG, Photoshop, and EPS files. Use the quote page to send the best-quality original you have.',
+    hours: assistant.dataset.hoursAnswer,
     minimum: 'You can order a single custom printed item. Ask the shop about availability for your item and print method.',
-    order: 'Use the Design Request Form to send details and upload artwork. The shop will confirm your price and pickup time.',
-    fallback: 'The shop can help with that. Prepare a quote brief below or call 585-434-5015.',
+    order: 'Use the quote page to send your project details and artwork. The shop will confirm your price and pickup time.',
+    thanks: 'You’re welcome!',
+    fallback: 'The shop can help with that. Prepare a quote brief below or call ' + assistant.dataset.phone + '.',
   };
   const topics = [
+    ['thanks', /^(?:thanks|thank you)(?: so much| a lot)?[.!\s]*$/i],
+    ['pricing', /\b(price|prices|pricing|cost|costs|how much|rate|rates|bulk|estimate)\b/i],
     ['minimum', /\b(minimum|one (?:item|shirt|piece)|single|just one)\b/i],
-    ['pricing', /\b(price|prices|pricing|cost|costs|much|rate|rates|bulk|estimate)\b/i],
-    ['rush', /\b(same.?day|rush|turnaround|ready|how (?:fast|long)|deadline|tomorrow)\b/i],
     ['artwork', /\b(artwork|file|files|upload|format|formats|pdf|jpeg|eps|photoshop)\b/i],
+    ['rush', /\b(same.?day|rush|turnaround|ready|how (?:fast|long)|deadline|tomorrow)\b/i],
     ['hours', /\b(open|closed|hours|located|address|walk.?in|saturday|sunday|where)\b/i],
     ['order', /\b(order|quote|contact|send|submit)\b/i],
   ];
@@ -96,15 +141,19 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
     status.textContent = '';
   });
   briefForm.addEventListener('submit', event => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
-    const values = new FormData(briefForm);
-    const project = ['Print request', 'Service: ' + values.get('product'), 'Quantity: ' + values.get('quantity')];
-    if (values.get('deadline')) project.push('Needed by: ' + values.get('deadline'));
-    const notes = values.get('details').trim();
-    if (notes) project.push('Details: ' + notes);
-    output.value = project.join('\n');
+    output.value = ['Print request', ...projectLines(readProject(briefForm))].join('\n');
     result.hidden = false;
     output.focus();
+  });
+
+  assistant.querySelector('#use-brief').addEventListener('click', () => {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(readProject(briefForm)));
+    } catch {
+      // The quote link still works when browser storage is unavailable.
+    }
   });
 
   assistant.querySelector('#copy-brief').addEventListener('click', async () => {
@@ -117,4 +166,40 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
       status.textContent = 'The brief is selected. Copy it using your browser or keyboard.';
     }
   });
+}
+
+const quoteForm = document.querySelector('#quote-request');
+if (quoteForm) {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (draft) {
+      for (const name of ['product', 'quantity', 'deadline', 'details']) {
+        if (typeof draft[name] === 'string') quoteForm.elements.namedItem(name).value = draft[name];
+      }
+      sessionStorage.removeItem(draftKey);
+    }
+  } catch {
+    // A blocked browser storage setting still allows a manually entered quote.
+  }
+
+  if (quoteForm.dataset.email) {
+    const emailDraft = document.querySelector('#email-draft');
+    const emailLink = document.querySelector('#open-quote-email');
+    quoteForm.hidden = false;
+    quoteForm.addEventListener('input', () => { emailDraft.hidden = true; });
+    quoteForm.addEventListener('submit', event => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      const values = new FormData(quoteForm);
+      const message = [
+        'Hi Custo Print,', '', 'I’d like a quote for this project:', '',
+        ...projectLines(readProject(quoteForm)), '',
+        'Name: ' + values.get('name').trim(), 'Email: ' + values.get('email').trim(),
+      ];
+      emailLink.href = 'mailto:' + quoteForm.dataset.email + '?subject=' +
+        encodeURIComponent('Print quote request') + '&body=' + encodeURIComponent(message.join('\r\n'));
+      emailDraft.hidden = false;
+      emailLink.focus();
+    });
+  }
 }

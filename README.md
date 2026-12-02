@@ -1,20 +1,34 @@
 # Custo Print website
 
-A static storefront for Custo Print in Rochester, NY. The site includes the homepage, services, pricing, FAQ, and a browser-based assistant for common questions and quote briefs.
+A static storefront for Custo Print in Rochester, NY. It includes services, pricing, FAQs, quotes, and a browser-based assistant.
 
-## Run locally
+## Build and preview
 
-Serve the repository root with any static HTTP server. For example:
+Requires Node.js 20 or newer. There are no package dependencies.
 
 ```sh
-python3 -m http.server 3000
+node scripts/build.mjs             # refresh the tracked HTML, sitemap, and robots.txt
+node scripts/build.mjs --check     # verify the tracked pages match the source
+node scripts/build.mjs --out dist  # produce a standalone static deploy directory
+python3 -m http.server 3000 --directory dist
 ```
 
-The site uses relative asset and navigation links, so it can be hosted at a domain root or under a repository subpath.
+Edit `src/layout.html` for shared navigation, footer, and assistant markup, `src/pages/` for page content, and `src/shop.mjs` for shop details and apparel rates. The build generates the featured price on the homepage, the apparel table, and the assistant answer from the same tier.
 
-## Shop operations
+## Quotes and artwork
 
-- Quote links open the shop's current Design Request Form at `https://custoprintshop.com/contact-us/#form`. Leave that route and its artwork uploader available when changing hosting.
-- A visitor can create and copy a project brief in the assistant before opening the live form. The brief stays in the browser until the visitor copies or submits it.
-- Update the pricing page and the assistant's pricing answer together when the shop changes rates. The published source is `https://custoprintshop.com/services/#pricing`.
-- This build uses local FAQ answers and has no hosted AI service or Design Lab code.
+Quote links resolve to `/contact-us/#form` in the storefront. By default, the page prepares an email to the shop. Customers review it and attach artwork in their email app. The direct email link is always available.
+
+To enable online artwork uploads, build with the shop's verified multipart quote endpoint:
+
+```sh
+QUOTE_FORM_ENDPOINT=https://YOUR-QUOTE-SERVICE/requests node scripts/build.mjs --out dist
+```
+
+The endpoint receives `name`, `email`, `product`, `quantity`, optional `deadline` and `details`, and optional repeated `artwork` files. It must validate input and uploads server-side, accept requests from the storefront, and give customers a success or retry response. Test delivery and attachment handling in staging before enabling the endpoint. Keep credentials on the server.
+
+## Hosting and migration
+
+- Deploy `dist/` to the root of the storefront domain. Configure the host to serve `404.html` with HTTP 404 for unknown routes.
+- The storefront keeps the public paths listed in the previous WordPress sitemap, including `/contact-us/`, `/about-us/`, `/custom-prints/`, and `/sitemap/`. Configure the hosting layer to normalize slashless paths with a permanent redirect if needed. Map any additional URLs found in analytics or Search Console before cutover.
+- Submit `https://custoprintshop.com/sitemap.xml` after deployment and verify that canonical URLs match the production host.

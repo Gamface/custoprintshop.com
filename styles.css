@@ -219,6 +219,23 @@ tbody tr { border-top: 1px solid var(--line); }
 .display-rates dt { font-weight: 700; }
 .display-rates dd, .display-rates ul { margin: 0; }
 .display-rates ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; list-style: none; }
+.legacy-anchor { position: absolute; }
+.service-pricing { padding-top: 0; }
+.visit-page { padding-top: clamp(3.25rem, 7.5vw, 7rem); }
+.site-list { display: grid; gap: .6rem; margin: 0; padding-left: 1.3rem; }
+.quote-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.quote-panel { padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: var(--radius); }
+.quote-panel h2 { font-size: clamp(1.6rem, 3vw, 2.35rem); margin-bottom: 1rem; }
+.quote-panel > p:last-child { margin-bottom: 0; }
+.quote-contact { background: var(--wash); }
+.quote-contact address { font-style: normal; font-weight: 700; margin-bottom: .5rem; }
+.quote-form { display: grid; gap: .85rem; margin-bottom: 1rem; }
+.quote-form label { display: grid; align-content: start; gap: .2rem; min-width: 0; font-weight: 700; }
+.quote-form label span { color: var(--muted); font-weight: 400; }
+.quote-form input, .quote-form select, .quote-form textarea { width: 100%; min-width: 0; min-height: 2.75rem; padding: .55rem .6rem; border: 1px solid #9eafbd; border-radius: 7px; color: var(--ink); background: var(--paper); }
+.quote-form .button { justify-self: start; }
+.quote-form p { margin: 0; }
+#email-draft { margin-bottom: 1rem; }
 @media (max-width: 690px) {
-  .display-rates > div { grid-template-columns: 1fr; }
+  .display-rates > div, .quote-grid { grid-template-columns: 1fr; }
 }

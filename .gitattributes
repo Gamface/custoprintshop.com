@@ -1,0 +1,8 @@
+# Generated pages are compared byte-for-byte by `node scripts/build.mjs --check`,
+# so keep LF line endings on every platform (including Windows with core.autocrlf).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary

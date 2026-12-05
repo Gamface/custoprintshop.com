@@ -61,9 +61,14 @@ function quoteForm(endpoint) {
     ${artwork}
     <button class="button button-primary" type="submit">${endpoint ? 'Send quote request' : 'Prepare email'}</button>
   </form>
-  ${endpoint ? '' : `<div id="email-draft" class="support-callout" hidden>
-    <div><h3>Your request is ready to email.</h3><p>Attach your artwork and send it to the shop.</p></div>
-    <a class="button button-primary" id="open-quote-email" href="${esc(email)}">Open email draft</a>
+  ${endpoint ? '' : `<div id="email-draft" class="email-draft" hidden>
+    <h3>Your request is ready to email.</h3>
+    <p>Open the draft in your email app and attach your artwork. No email app? Copy your request and send it to <a href="${esc('mailto:' + shop.email)}">${esc(shop.email)}</a> from any email account.</p>
+    <p id="email-shortened" hidden>Your project details were shortened to fit the email draft. Copy your request to paste the full text.</p>
+    <label for="quote-text">Your request</label>
+    <textarea id="quote-text" rows="8" readonly></textarea>
+    <div class="button-row"><a class="button button-primary" id="open-quote-email" href="${esc(email)}">Open email draft</a><button class="button button-outline" id="copy-quote" type="button">Copy request</button></div>
+    <p id="quote-copy-status" role="status"></p>
   </div>`}
   ${fallback}`;
 }

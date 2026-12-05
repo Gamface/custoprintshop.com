@@ -1,0 +1,26 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  generated-pages:
+    name: Generated pages are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify tracked pages match src/
+        run: node scripts/build.mjs --check
+      - name: Syntax-check browser scripts
+        run: |
+          node --check app.js
+          node --check products.js
+      - name: Build with a quote endpoint
+        run: QUOTE_FORM_ENDPOINT=https://quotes.example.com/requests node scripts/build.mjs --out "$RUNNER_TEMP/dist-endpoint"

@@ -162,7 +162,19 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
     output.focus();
   });
 
-  assistant.querySelector('#use-brief').addEventListener('click', () => saveQuoteDraft(readProject(briefForm)));
+  assistant.querySelector('#use-brief').addEventListener('click', event => {
+    const draft = readProject(briefForm);
+    const form = document.querySelector('#quote-request');
+    if (!form || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      saveQuoteDraft(draft);
+      return;
+    }
+    // Already on the quote page: a same-page link would only scroll, so fill the form directly.
+    event.preventDefault();
+    fillQuoteForm(form, draft);
+    opener = form.elements.namedItem('quantity');
+    assistant.close();
+  });
 
   assistant.querySelector('#copy-brief').addEventListener('click', async () => {
     try {
@@ -176,20 +188,49 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
   });
 }
 
+function fillQuoteForm(form, draft) {
+  for (const name of ['product', 'quantity', 'deadline', 'details']) {
+    if (typeof draft[name] === 'string') form.elements.namedItem(name).value = draft[name];
+  }
+  const productId = isCatalogId(draft.catalogProductId) ? draft.catalogProductId : '';
+  form.elements.namedItem('catalog_product_id').value = productId;
+  form.elements.namedItem('catalog_variant_id').value =
+    productId && isCatalogId(draft.catalogVariantId) ? draft.catalogVariantId : '';
+  // Setting values from code fires no input event; send one so any prepared email draft is hidden.
+  form.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// Mail apps (Outlook on Windows in particular) can cut off or refuse links much longer than ~2,000 characters.
+const mailtoLimit = 1900;
+
+function mailtoHref(address, body) {
+  return 'mailto:' + address + '?subject=' + encodeURIComponent('Print quote request') +
+    '&body=' + encodeURIComponent(body.join('\r\n'));
+}
+
+function shortenedMailto(address, buildBody, details) {
+  const full = mailtoHref(address, buildBody(details));
+  if (full.length <= mailtoLimit || !details) return { href: full, shortened: false };
+  const characters = Array.from(details);
+  const note = '… (shortened to fit this email)';
+  let low = 0;
+  let high = characters.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    const href = mailtoHref(address, buildBody(characters.slice(0, middle).join('').trimEnd() + note));
+    if (href.length <= mailtoLimit) low = middle;
+    else high = middle - 1;
+  }
+  const trimmed = low ? characters.slice(0, low).join('').trimEnd() + note : '';
+  return { href: mailtoHref(address, buildBody(trimmed)), shortened: true };
+}
+
 const quoteForm = document.querySelector('#quote-request');
 if (quoteForm) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(draftKey));
     if (draft) {
-      for (const name of ['product', 'quantity', 'deadline', 'details']) {
-        if (typeof draft[name] === 'string') quoteForm.elements.namedItem(name).value = draft[name];
-      }
-      if (isCatalogId(draft.catalogProductId)) {
-        quoteForm.elements.namedItem('catalog_product_id').value = draft.catalogProductId;
-        if (isCatalogId(draft.catalogVariantId)) {
-          quoteForm.elements.namedItem('catalog_variant_id').value = draft.catalogVariantId;
-        }
-      }
+      fillQuoteForm(quoteForm, draft);
       sessionStorage.removeItem(draftKey);
     }
   } catch {
@@ -204,25 +245,46 @@ if (quoteForm) {
   if (quoteForm.dataset.email) {
     const emailDraft = document.querySelector('#email-draft');
     const emailLink = document.querySelector('#open-quote-email');
+    const fullText = document.querySelector('#quote-text');
+    const shortenedNote = document.querySelector('#email-shortened');
+    const copyButton = document.querySelector('#copy-quote');
+    const copyStatus = document.querySelector('#quote-copy-status');
     quoteForm.hidden = false;
-    quoteForm.addEventListener('input', () => { emailDraft.hidden = true; });
+    quoteForm.addEventListener('input', () => {
+      emailDraft.hidden = true;
+      if (copyStatus) copyStatus.textContent = '';
+    });
     quoteForm.addEventListener('submit', event => {
       if (event.defaultPrevented) return;
       event.preventDefault();
       const values = new FormData(quoteForm);
       const project = readProject(quoteForm);
-      const productInfo = projectLines(project);
-      if (isCatalogId(project.catalogProductId)) productInfo.push('Catalog product: ' + project.catalogProductId);
-      if (isCatalogId(project.catalogVariantId)) productInfo.push('Catalog variant: ' + project.catalogVariantId);
-      const message = [
-        'Hi Custo Print,', '', 'I’d like a quote for this project:', '',
-        ...productInfo, '',
-        'Name: ' + values.get('name').trim(), 'Email: ' + values.get('email').trim(),
-      ];
-      emailLink.href = 'mailto:' + quoteForm.dataset.email + '?subject=' +
-        encodeURIComponent('Print quote request') + '&body=' + encodeURIComponent(message.join('\r\n'));
+      const buildBody = details => {
+        const productInfo = projectLines({ ...project, details });
+        if (isCatalogId(project.catalogProductId)) productInfo.push('Catalog product: ' + project.catalogProductId);
+        if (isCatalogId(project.catalogVariantId)) productInfo.push('Catalog variant: ' + project.catalogVariantId);
+        return [
+          'Hi Custo Print,', '', 'I’d like a quote for this project:', '',
+          ...productInfo, '',
+          'Name: ' + values.get('name').trim(), 'Email: ' + values.get('email').trim(),
+        ];
+      };
+      const { href, shortened } = shortenedMailto(quoteForm.dataset.email, buildBody, project.details);
+      emailLink.href = href;
+      if (fullText) fullText.value = buildBody(project.details).join('\n');
+      if (shortenedNote) shortenedNote.hidden = !shortened;
       emailDraft.hidden = false;
       emailLink.focus();
+    });
+    copyButton?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(fullText.value);
+        copyStatus.textContent = 'Request copied. Paste it into an email to ' + quoteForm.dataset.email + '.';
+      } catch {
+        fullText.focus();
+        fullText.select();
+        copyStatus.textContent = 'The request is selected. Copy it using your browser or keyboard.';
+      }
     });
   }
 }

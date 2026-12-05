@@ -239,7 +239,10 @@ tbody tr { border-top: 1px solid var(--line); }
 .quote-form input, .quote-form select, .quote-form textarea { width: 100%; min-width: 0; min-height: 2.75rem; padding: .55rem .6rem; border: 1px solid #9eafbd; border-radius: 7px; color: var(--ink); background: var(--paper); }
 .quote-form .button { justify-self: start; }
 .quote-form p { margin: 0; }
-#email-draft { margin-bottom: 1rem; }
+.email-draft { display: grid; gap: .6rem; margin-bottom: 1rem; padding: clamp(1rem, 2.5vw, 1.5rem); background: var(--wash); border-radius: var(--radius); }
+.email-draft p { margin: 0; }
+.email-draft label { font-weight: 700; }
+.email-draft textarea { width: 100%; min-width: 0; padding: .55rem .6rem; border: 1px solid #9eafbd; border-radius: 7px; color: var(--ink); background: var(--paper); font: inherit; resize: vertical; }
 @media (max-width: 690px) {
   .display-rates > div, .quote-grid { grid-template-columns: 1fr; }
 }

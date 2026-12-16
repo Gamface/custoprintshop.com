@@ -43,7 +43,7 @@
     addQuoteAction(link, { name: link.dataset.productQuote });
   }
 
-  function normalize(item) {
+  function normalize(item, base) {
     const name = label(item?.name, 120);
     if (!name || !isCatalogId(item?.id)) return;
     const variants = new Map();
@@ -55,13 +55,21 @@
         variants.set(option.id, {
           id: option.id,
           name,
+          designLabUrl: getLinkUrl(option.designLabUrl, base),
           availability: Object.hasOwn(availability, option.availability)
             ? availability[option.availability]
             : availability.check_with_shop,
         });
       }
     }
-    return { id: item.id, name, description: label(item.description, 400), imageUrl: item.imageUrl, variants };
+    return {
+      id: item.id,
+      name,
+      description: label(item.description, 400),
+      imageUrl: item.imageUrl,
+      designLabUrl: getLinkUrl(item.designLabUrl, base),
+      variants,
+    };
   }
 
   function getImageUrl(value, base) {
@@ -73,6 +81,18 @@
       }
     } catch {
       // Leave the card text-only if its image URL is unusable.
+    }
+  }
+
+  // Design Lab links must be https, except a local web app (http://localhost) during development.
+  function getLinkUrl(value, base) {
+    if (typeof value !== 'string' || !value.trim()) return;
+    try {
+      const url = new URL(value, base);
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      if (url.protocol === 'https:' || url.protocol === 'http:' && local) return url.href;
+    } catch {
+      // Leave out the Design Lab button if the link is unusable.
     }
   }
 
@@ -108,6 +128,22 @@
       body.append(control);
     }
 
+    const actions = element('div');
+    actions.className = 'button-row';
+    if (product.designLabUrl) {
+      const design = element('a', 'Design it online');
+      design.className = 'button button-primary';
+      design.href = product.designLabUrl;
+      const designContext = element('span', ': ' + product.name);
+      designContext.className = 'visually-hidden';
+      design.append(designContext);
+      // Open the Design Lab on the chosen color when the feed gives a link for it.
+      select.addEventListener('change', () => {
+        design.href = product.variants.get(select.value)?.designLabUrl || product.designLabUrl;
+      });
+      actions.append(design);
+    }
+
     const link = element('a', 'Request a quote');
     link.className = 'button button-outline';
     link.href = catalog.dataset.quoteUrl;
@@ -115,7 +151,8 @@
     linkContext.className = 'visually-hidden';
     link.append(linkContext);
     addQuoteAction(link, product, () => product.variants.get(select.value));
-    body.append(link);
+    actions.append(link);
+    body.append(actions);
     card.append(body);
     return card;
   }
@@ -133,7 +170,7 @@
       if (!Array.isArray(data.products)) throw new Error('Invalid catalog response.');
       const products = new Map();
       for (const item of data.products) {
-        const product = normalize(item);
+        const product = normalize(item, response.url);
         if (product && !products.has(product.id)) products.set(product.id, product);
       }
       if (products.size === 0) {

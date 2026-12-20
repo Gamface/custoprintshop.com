@@ -51,8 +51,15 @@ The endpoint should return JSON in this shape:
       "name": "Heavy Cotton Tee",
       "description": "Crew-neck cotton T-shirt.",
       "imageUrl": "https://catalog.example.com/approved/tee-2000.webp",
+      "designLabUrl": "https://app.example.com/#/product?variant=tee-2000:white",
       "variants": [
-        { "id": "tee-2000-black-m", "color": "Black", "size": "M", "availability": "available" }
+        {
+          "id": "tee-2000-black-m",
+          "color": "Black",
+          "size": "M",
+          "availability": "available",
+          "designLabUrl": "https://app.example.com/#/product?variant=tee-2000:black"
+        }
       ]
     }
   ]
@@ -60,5 +67,7 @@ The endpoint should return JSON in this shape:
 ```
 
 Use stable public IDs from the backend. Variant availability supports `available`, `out_of_stock`, and `check_with_shop`. The browser sends a credential-free GET. If the endpoint is on a different origin, configure CORS for the storefront origin. Keep supplier credentials and internal pricing on the backend, and use images approved for public display.
+
+`designLabUrl` is optional. A product that has one gets a **Design it online** button, and choosing a variant switches the button to that variant's link if it has one. Links must use HTTPS; plain HTTP works only for `localhost` during development.
 
 The selected product and variant carry over to the quote form as `catalog_product_id` and `catalog_variant_id`. The quote endpoint should verify them against its catalog. The default email flow includes those references in the draft.

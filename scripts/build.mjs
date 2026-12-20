@@ -134,7 +134,7 @@ function metadata(path, title, description) {
         closes: shop.hours.closes,
       },
       hasMap: maps.href,
-      sameAs: [shop.instagram],
+      sameAs: [shop.instagram, shop.facebook],
     };
     tags.push('<script type="application/ld+json">' + JSON.stringify(business).replaceAll('<', '\\u003c') + '</script>');
   }
@@ -167,6 +167,7 @@ for (const [route, page, label, description] of files) {
     street: esc(shop.street), locality: esc(locality), hours: esc(hours), hoursSpoken: esc(hoursSpoken),
     hoursShort: esc(shop.hours.daysShort + ', ' + shop.hours.time),
     instagram: esc(shop.instagram),
+    facebook: esc(shop.facebook),
     directions: esc(maps.href),
     serviceOptions: options,
     featuredPrice: currency.format(featured.oneSide),

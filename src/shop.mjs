@@ -19,6 +19,7 @@ export const shop = {
     weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
   },
   instagram: 'https://www.instagram.com/custoprints/',
+  facebook: 'https://www.facebook.com/custoprint',
   services: [
     'Custom apparel',
     'Embroidery',

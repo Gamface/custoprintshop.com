@@ -27,6 +27,15 @@ QUOTE_FORM_ENDPOINT=https://YOUR-QUOTE-SERVICE/requests node scripts/build.mjs -
 
 The endpoint receives `name`, `email`, `product`, `quantity`, optional `deadline` and `details`, and optional repeated `artwork` files. It must validate input and uploads server-side, accept requests from the storefront, and give customers a success or retry response. Test delivery and attachment handling in staging before enabling the endpoint. Keep credentials on the server.
 
+## Preview site (GitHub Pages)
+
+Every push to `main` publishes the site to https://gamface.github.io/custoprintshop.com/ through `.github/workflows/pages.yml`. To connect the preview to the Custoprint web app, add these repository variables under **Settings → Secrets and variables → Actions → Variables**, then run the workflow again (or push to `main`):
+
+- `PRODUCT_CATALOG_ENDPOINT`, for example `https://app.custoprintshop.com/api/catalog`
+- `QUOTE_FORM_ENDPOINT`, for example `https://app.custoprintshop.com/api/public/storefront-quotes`
+
+The web app must also allow the preview's origin: add `https://gamface.github.io` to `STOREFRONT_ORIGINS` in its settings. Without the variables, the preview builds the email-draft version.
+
 ## Hosting and migration
 
 - Deploy `dist/` to the root of the storefront domain. Configure the host to serve `404.html` with HTTP 404 for unknown routes.

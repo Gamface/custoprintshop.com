@@ -1,0 +1,46 @@
+name: Publish preview site
+
+# Builds the storefront and publishes it to GitHub Pages. Set the repository variables
+# PRODUCT_CATALOG_ENDPOINT and QUOTE_FORM_ENDPOINT (Settings → Secrets and variables → Actions → Variables)
+# to connect it to the web app. Without them it builds the email-draft version.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build
+        env:
+          PRODUCT_CATALOG_ENDPOINT: ${{ vars.PRODUCT_CATALOG_ENDPOINT }}
+          QUOTE_FORM_ENDPOINT: ${{ vars.QUOTE_FORM_ENDPOINT }}
+        run: node scripts/build.mjs --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

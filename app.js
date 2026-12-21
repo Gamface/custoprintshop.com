@@ -227,6 +227,10 @@ function shortenedMailto(address, buildBody, details) {
 
 const quoteForm = document.querySelector('#quote-request');
 if (quoteForm) {
+  // Lets the quote service link back to this page; browsers send only the site's origin across sites.
+  const returnUrl = quoteForm.elements.namedItem('return_url');
+  if (returnUrl) returnUrl.value = location.href.split('#')[0];
+
   try {
     const draft = JSON.parse(sessionStorage.getItem(draftKey));
     if (draft) {

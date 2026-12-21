@@ -46,7 +46,7 @@ function quoteForm(endpoint) {
     ? ' action="' + esc(endpoint) + '" method="post" enctype="multipart/form-data"'
     : ' data-email="' + esc(shop.email) + '" hidden';
   const artwork = endpoint
-    ? '<label>Artwork <span>(optional)</span><input name="artwork" type="file" accept=".pdf,.jpeg,.jpg,.psd,.eps" multiple></label>'
+    ? '<label>Artwork <span>(optional)</span><input name="artwork" type="file" accept=".pdf,.png,.jpg,.jpeg,.eps" multiple></label><input type="hidden" name="return_url">'
     : '<p>We’ll prepare an email draft. Attach any artwork in your email app before you send it.</p>';
   const email = 'mailto:' + shop.email + '?subject=' + encodeURIComponent('Print quote request');
   const fallback = '<p>You can also <a href="' + esc(email) + '">email your request</a> with your artwork attached.</p>';

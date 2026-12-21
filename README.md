@@ -25,7 +25,7 @@ To enable online artwork uploads, build with the shop's verified multipart quote
 QUOTE_FORM_ENDPOINT=https://YOUR-QUOTE-SERVICE/requests node scripts/build.mjs --out dist
 ```
 
-The endpoint receives `name`, `email`, `product`, `quantity`, optional `deadline` and `details`, and optional repeated `artwork` files. It must validate input and uploads server-side, accept requests from the storefront, and give customers a success or retry response. Test delivery and attachment handling in staging before enabling the endpoint. Keep credentials on the server.
+The endpoint receives `name`, `email`, `product`, `quantity`, optional `deadline` and `details`, optional repeated `artwork` files (PDF, PNG, JPG or EPS), and `return_url`, the address of the page the form is on, so the service can link back to it. The service should only use `return_url` if it belongs to the storefront. It must validate input and uploads server-side, accept requests from the storefront, and give customers a success or retry response. Test delivery and attachment handling in staging before enabling the endpoint. Keep credentials on the server.
 
 ## Preview site (GitHub Pages)
 

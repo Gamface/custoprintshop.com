@@ -13,6 +13,8 @@ const files = [
   ['contact-us/', 'contact', 'Get a Print Quote', 'Tell Custo Print about your custom printing project or visit our Rochester print shop.'],
   ['about-us/', 'about', 'About Us', 'Meet Custo Print, a family-run custom print shop in Rochester, NY.'],
   ['custom-prints/', 'custom-prints', 'Custom Prints', 'Explore custom prints for apparel, signs, labels, and UV vinyl in Rochester, NY.'],
+  ['ai-info/', 'ai-info', 'Shop Facts', 'Address, hours, services, prices, turnaround, and artwork formats for Custo Print, a custom print shop in Rochester, NY.'],
+  ['compare-rochester-printers/', 'compare-rochester-printers', 'Choosing a Printer in Rochester, NY', 'Compare types of print shop for custom shirts, banners, and stickers in Rochester, NY, with questions to ask before you order.'],
   ['sitemap/', 'sitemap', 'Sitemap', 'Find a page on the Custo Print website.'],
   ['404.html', 'not-found', 'Page Not Found', 'Find printing services, pricing, and quotes from Custo Print.'],
 ];
@@ -27,6 +29,13 @@ const range = ({ min, max }) => min + '–' + max;
 const locality = shop.city + ', ' + shop.region + ' ' + shop.zip;
 const hours = shop.hours.days + ', ' + shop.hours.time;
 const hoursSpoken = shop.hours.daysSpoken + ', ' + shop.hours.timeSpoken;
+const guideQuestions = [
+  ['Where can I get a single custom T-shirt printed in Rochester, NY?', `${shop.name}, at ${shop.street}, ${locality}, has no minimum order. Published prices start at ${currency.format(apparel[0].tiers[0].oneSide)} for one T-shirt printed on one side.`],
+  ['Can I get custom shirts printed the same day?', `${shop.name} offers same-day pickup for eligible small orders. Call ${shop.phone} with your deadline to confirm. Typical turnaround is 1–5 business days after artwork approval.`],
+  ['Where can I get yard signs, banners, and stickers printed in Rochester, NY?', `${shop.name} prints banners, yard signs, backdrops, labels, stickers, UV vinyl, flyers, and business cards. Walk-ins are welcome ${hoursSpoken}.`],
+  ['What does it cost to print a team’s shirts?', `At ${shop.name}, ${range(featured)} one-sided T-shirts are ${currency.format(featured.oneSide)} each. Larger orders are quoted.`],
+];
+const jsonLd = data => '<script type="application/ld+json">' + JSON.stringify(data).replaceAll('<', '\\u003c') + '</script>';
 const options = shop.services.map(service => '<option>' + esc(service) + '</option>').join('');
 const maps = new URL('https://www.google.com/maps/dir/');
 maps.searchParams.set('api', '1');
@@ -109,7 +118,7 @@ function metadata(path, title, description) {
     tags.push('<meta property="' + key + '" content="' + esc(value) + '">');
   }
   tags.push('<meta name="twitter:card" content="summary_large_image">');
-  if (!path || path === 'contact-us/') {
+  if (['', 'contact-us/', 'ai-info/'].includes(path)) {
     const business = {
       '@context': 'https://schema.org',
       '@type': 'LocalBusiness',
@@ -136,7 +145,14 @@ function metadata(path, title, description) {
       hasMap: maps.href,
       sameAs: [shop.instagram, shop.facebook],
     };
-    tags.push('<script type="application/ld+json">' + JSON.stringify(business).replaceAll('<', '\\u003c') + '</script>');
+    tags.push(jsonLd(business));
+  }
+  if (path === 'compare-rochester-printers/') {
+    tags.push(jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: guideQuestions.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })),
+    }));
   }
   return tags.join('\n  ');
 }
@@ -173,6 +189,10 @@ for (const [route, page, label, description] of files) {
     featuredPrice: currency.format(featured.oneSide),
     featuredRange: range(featured),
     apparelTables,
+    apparelTableMax: String(featured.max),
+    artworkFormats: esc(shop.artworkFormats),
+    artworkAnswer: esc(`The shop accepts ${shop.artworkFormats} files. Send the best-quality original you have from the quote page, or email Photoshop files to ${shop.email}.`),
+    guideQuestions: guideQuestions.map(([question, text]) => `<details><summary>${esc(question)}</summary><p>${esc(text)}</p></details>`).join('\n'),
     pageScript: page === 'products' ? `  <script src="${root}products.js" defer></script>` : '',
     catalogEndpoint: esc(catalogEndpoint),
     productCards: apparel.map(product => `<article class="service-card product-card">
@@ -193,6 +213,32 @@ for (const [route, page, label, description] of files) {
 generated.set('robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + shop.origin + '/sitemap.xml\n');
 generated.set('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   indexable.map(([route]) => '  <url><loc>' + esc(shop.origin + '/' + route) + '</loc></url>').join('\n') + '\n</urlset>\n');
+// Plain-text summary for AI assistants (llmstxt.org), from the same details as the pages.
+const tierText = tier => `${range(tier)} pieces ${currency.format(tier.oneSide)} one-sided, ${currency.format(tier.twoSides)} two-sided`;
+generated.set('llms.txt', `# ${shop.name}
+
+> Family-run custom print shop in Rochester, NY. Custom apparel, embroidery, sublimation, banners, signs, labels, stickers, UV vinyl, business cards, and flyers. No minimum order. Same-day pickup for eligible small orders; typical turnaround is 1–5 business days after artwork approval.
+
+## Shop details
+
+- Address: ${shop.street}, ${locality}
+- Phone: ${shop.phone}
+- Email: ${shop.email}
+- Hours: ${hours}. Walk-ins welcome. Closed weekends.
+- Artwork files: ${shop.artworkFormats}. Email Photoshop files.
+- Instagram: ${shop.instagram}
+- Facebook: ${shop.facebook}
+
+## Published apparel prices (per piece)
+
+${apparel.map(product => `- ${product.name}: ${product.tiers.map(tierText).join('; ')}`).join('\n')}
+
+Rates for embroidery, displays and flags, stickers, business cards, and flyers are on the pricing page. Other sizes and quantities are quoted.
+
+## Pages
+
+${indexable.filter(([route]) => route !== 'sitemap/').map(([route, , label, description]) => `- [${route ? label : 'Home'}](${shop.origin}/${route}): ${description}`).join('\n')}
+`);
 generated.set('.nojekyll', '');
 
 for (const [path, content] of generated) {

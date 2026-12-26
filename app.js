@@ -88,7 +88,7 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
   const answers = {
     pricing: assistant.dataset.pricingAnswer,
     rush: 'Same-day pickup is available for eligible small orders. Typical turnaround is 1–5 business days after artwork approval. Let the shop know your deadline so they can confirm.',
-    artwork: 'The shop accepts PDF, JPEG, Photoshop, and EPS files. Use the quote page to send the best-quality original you have.',
+    artwork: assistant.dataset.artworkAnswer,
     hours: assistant.dataset.hoursAnswer,
     minimum: 'You can order a single custom printed item. Ask the shop about availability for your item and print method.',
     order: 'Use the quote page to send your project details and artwork. The shop will confirm your price and pickup time.',
@@ -99,7 +99,7 @@ if (assistant && launcher && typeof assistant.showModal === 'function') {
     ['thanks', /^(?:thanks|thank you)(?: so much| a lot)?[.!\s]*$/i],
     ['pricing', /\b(price|prices|pricing|cost|costs|how much|rate|rates|bulk|estimate)\b/i],
     ['minimum', /\b(minimum|one (?:item|shirt|piece)|single|just one)\b/i],
-    ['artwork', /\b(artwork|file|files|upload|format|formats|pdf|jpeg|eps|photoshop)\b/i],
+    ['artwork', /\b(artwork|file|files|upload|format|formats|pdf|png|jpe?g|eps|psd|photoshop)\b/i],
     ['rush', /\b(same.?day|rush|turnaround|ready|how (?:fast|long)|deadline|tomorrow)\b/i],
     ['hours', /\b(open|closed|hours|located|address|walk.?in|saturday|sunday|where)\b/i],
     ['order', /\b(order|quote|contact|send|submit)\b/i],

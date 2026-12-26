@@ -20,6 +20,7 @@ export const shop = {
   },
   instagram: 'https://www.instagram.com/custoprints/',
   facebook: 'https://www.facebook.com/custoprint',
+  artworkFormats: 'PDF, PNG, JPEG, EPS, and Photoshop',
   services: [
     'Custom apparel',
     'Embroidery',

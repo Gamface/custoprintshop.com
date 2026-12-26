@@ -226,6 +226,7 @@ generated.set('llms.txt', `# ${shop.name}
 - Email: ${shop.email}
 - Hours: ${hours}. Walk-ins welcome. Closed weekends.
 - Artwork files: ${shop.artworkFormats}. Email Photoshop files.
+- Not offered: permanent illuminated signs.
 - Instagram: ${shop.instagram}
 - Facebook: ${shop.facebook}
 

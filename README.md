@@ -7,13 +7,13 @@ A static storefront for Custo Print in Rochester, NY. It includes services, pric
 Requires Node.js 20 or newer. There are no package dependencies.
 
 ```sh
-node scripts/build.mjs             # refresh the tracked HTML, sitemap, and robots.txt
+node scripts/build.mjs             # refresh the tracked HTML, sitemap, robots.txt, and llms.txt
 node scripts/build.mjs --check     # verify the tracked pages match the source
 node scripts/build.mjs --out dist  # produce a standalone static deploy directory
 python3 -m http.server 3000 --directory dist
 ```
 
-Edit `src/layout.html` for shared navigation, footer, and assistant markup, `src/pages/` for page content, and `src/shop.mjs` for shop details and apparel rates. The build generates the featured price on the homepage, the apparel table, and the assistant answer from the same tier.
+Edit `src/layout.html` for shared navigation, footer, and assistant markup, `src/pages/` for page content, and `src/shop.mjs` for shop details and apparel rates. The build generates the featured price on the homepage, the apparel table, and the assistant answer from the same tier. The shop facts page (`/ai-info/`), the printing guide (`/compare-rochester-printers/`), and `/llms.txt` use the same details, so update `src/shop.mjs` rather than those pages.
 
 ## Quotes and artwork
 

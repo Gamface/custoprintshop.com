@@ -246,3 +246,12 @@ tbody tr { border-top: 1px solid var(--line); }
 @media (max-width: 690px) {
   .display-rates > div, .quote-grid { grid-template-columns: 1fr; }
 }
+.text-table th, .text-table td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+.text-table tbody th { width: 28%; }
+@media (max-width: 640px) {
+  .text-table thead { display: none; }
+  .text-table, .text-table caption, .text-table tbody, .text-table tr, .text-table th, .text-table td { display: block; }
+  .text-table tr { padding-block: .6rem; border-top: 1px solid var(--line); }
+  .text-table tbody th, .text-table td { width: auto; padding-block: .15rem; border: 0; }
+  .text-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; }
+}
